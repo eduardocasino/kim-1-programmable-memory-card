@@ -48,6 +48,11 @@ static uint8_t fdc_disk_buffer[MAX_SECTOR_SIZE + 4];    // 8KB buffer plus space
 //
 static fdc_sm_t fdc_sm = {0};
 
+// Core 1's stack. Not the SDK default (the top of SCRATCH_X): core 0's stack
+// grows down from the top of SCRATCH_Y and, with the web server and the SD
+// card code, runs more than 4 KB deep, over the default core 1 stack.
+static uint32_t fdc_core1_stack[2048];      // 8 KB
+
 // DMA memory write channel. Must be initialized with fdc_set_dma_write_channel()
 //
 static int dma_write_channel;
@@ -1009,7 +1014,7 @@ void fdc_setup( uint16_t *mem_map )
     sleep_ms( 10 );
 
     multicore_reset_core1();
-    multicore_launch_core1( fdc_start );
+    multicore_launch_core1_with_stack( fdc_start, fdc_core1_stack, sizeof( fdc_core1_stack ) );
 }
 
 void fdc_set_dma_write_channel( int channel )
